@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>СЭС — калькулятор</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body{font-family:system-ui,Arial;margin:0;background:#f8fafc;color:#111;padding:20px}
+    .card{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px;max-width:800px;margin:0 auto}
+    h1{margin-bottom:12px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    label{font-size:14px;color:#444;display:block;margin-bottom:4px}
+    input{height:36px;padding:0 10px;border:1px solid #ddd;border-radius:8px;width:100%}
+    button{padding:0 14px;height:36px;border-radius:8px;border:0;background:#111;color:#fff;cursor:pointer}
+    canvas{margin-top:12px;width:100%!important;max-height:300px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Калькулятор выработки СЭС (PVGIS)</h1>
+    <div class="row">
+      <div><label>Широта</label><input id="lat" value="55.75" /></div>
+      <div><label>Долгота</label><input id="lon" value="37.62" /></div>
+      <div><label>Мощность, кВтp</label><input id="kwp" type="number" value="3" /></div>
+      <div><label>Угол, °</label><input id="tilt" type="number" value="35" /></div>
+      <div><label>Потери, %</label><input id="loss" type="number" value="14" /></div>
+    </div>
+    <button id="calc">Рассчитать</button>
+    <canvas id="chart"></canvas>
+    <p id="info"></p>
+  </div>
+
+  <script>
+    const MONTHS=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+    const ctx=document.getElementById('chart');
+    const chart=new Chart(ctx,{
+      type:'bar',
+      data:{labels:MONTHS,datasets:[{label:'Выработка СЭС, кВт·ч/мес',data:[],backgroundColor:'#f97316'}]},
+      options:{responsive:true,maintainAspectRatio:false}
+    });
+
+    document.getElementById('calc').onclick=async ()=>{
+      const lat=document.getElementById('lat').value;
+      const lon=document.getElementById('lon').value;
+      const kwp=document.getElementById('kwp').value;
+      const tilt=document.getElementById('tilt').value;
+      const loss=document.getElementById('loss').value;
+
+      const url=`/pvgis?lat=${lat}&lon=${lon}&kwp=${kwp}&tilt=${tilt}&loss=${loss}`;
+      const res=await fetch(url);
+      const data=await res.json();
+
+      if(!data.ok){alert('Ошибка: '+data.error);return;}
+      chart.data.datasets[0].data=data.monthly_kwh;
+      chart.update();
+      document.getElementById('info').textContent=
+        `Годовая выработка: ${Math.round(data.yearly_kwh)} кВт·ч`;
+    };
+  </script>
+</body>
+</html>
